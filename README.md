@@ -27,6 +27,17 @@ This is a web service for detecting pneumonia from chest X-ray images using a Py
 
 - Port: Render automatically sets the `$PORT` environment variable
 - Model file: Place `best_pneumonia_model.pth` in the root directory of your repository
+- An `app.py` entry point file is provided to ensure proper deployment on Render
+
+### Important Note About Model File
+
+Since the model file is typically large (>100MB), it's not recommended to store it in the Git repository. Instead:
+1. Upload the model file to your Render service using the file manager
+2. Or use Render's persistent disk feature to store the model file
+3. The application will look for the model file in multiple locations:
+   - Current directory: `best_pneumonia_model.pth`
+   - Models subdirectory: `models/best_pneumonia_model.pth`
+   - Persistent storage: `/app/models/best_pneumonia_model.pth`
 
 ## API Endpoints
 

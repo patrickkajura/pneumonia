@@ -25,8 +25,20 @@ class PneumoniaPredictor:
         if model_path is None:
             model_path = os.path.join(os.path.dirname(__file__), "best_pneumonia_model.pth")
 
+        # Check if model file exists, and if not, look in common deployment locations
         if not os.path.exists(model_path):
-            raise FileNotFoundError(f"Model file not found at {model_path}")
+            # Try looking in a models directory (common in deployment)
+            model_path = os.path.join(os.path.dirname(__file__), "models", "best_pneumonia_model.pth")
+
+        if not os.path.exists(model_path):
+            # Try looking in the root directory
+            model_path = "/app/models/best_pneumonia_model.pth"
+
+        if not os.path.exists(model_path):
+            raise FileNotFoundError(f"Model file not found at {model_path}. "
+                                  f"Tried paths: {os.path.join(os.path.dirname(__file__), 'best_pneumonia_model.pth')}, "
+                                  f"{os.path.join(os.path.dirname(__file__), 'models', 'best_pneumonia_model.pth')}, "
+                                  f"/app/models/best_pneumonia_model.pth")
 
         # Set device - for Render deployment, we'll use CPU
         self.device = torch.device("cpu")  # Changed from auto-detection to CPU for Render compatibility
@@ -97,7 +109,8 @@ def initialize_predictor():
         logger.info("Predictor initialized successfully")
     except Exception as e:
         logger.error(f"Failed to initialize predictor: {str(e)}")
-        raise
+        logger.warning("Running in demo mode without model - predictions will not work until model is available")
+        predictor = None
 
 # Initialize predictor when the module is loaded
 initialize_predictor()
@@ -154,12 +167,12 @@ def home():
 def predict():
     """Endpoint for pneumonia prediction"""
     global predictor
-    
+
     if predictor is None:
         return jsonify({
             'error': 'Model not loaded properly',
-            'message': 'The pneumonia detection model failed to load. Please contact the administrator.'
-        }), 500
+            'message': 'The pneumonia detection model is not available. This may be due to missing model file in deployment.'
+        }), 503  # Service unavailable
     
     if 'image' not in request.files:
         return jsonify({'error': 'No image provided'}), 400
@@ -203,10 +216,12 @@ def predict():
 @app.route('/health')
 def health_check():
     """Health check endpoint"""
+    status_code = 200 if predictor is not None else 503
     return jsonify({
-        'status': 'healthy',
-        'model_loaded': predictor is not None
-    })
+        'status': 'healthy' if predictor is not None else 'degraded',
+        'model_loaded': predictor is not None,
+        'message': 'Service operational' if predictor is not None else 'Model not loaded - service in degraded mode'
+    }), status_code
 
 
 @app.route('/api/predict', methods=['POST'])

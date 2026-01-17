@@ -3,7 +3,7 @@ services:
     name: pneumonia-detection-api
     env: python
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn -w 1 -b 0.0.0.0:$PORT web_service:app
+    startCommand: gunicorn -w 1 -b 0.0.0.0:$PORT app:app
     envVars:
       - key: PYTHONPATH
         value: /app
