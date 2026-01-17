@@ -20,8 +20,8 @@ class PneumoniaPredictor:
         if not os.path.exists(model_path):
             raise FileNotFoundError(f"Model file not found at {model_path}")
 
-        # Set device
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        # Set device - for Render deployment, we'll use CPU
+        self.device = torch.device("cpu")  # Changed from auto-detection to CPU for Render compatibility
         print(f"Using device: {self.device}")
 
         # Define the model architecture (same as in training)

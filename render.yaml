@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: pneumonia-detection-api
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -w 1 -b 0.0.0.0:$PORT web_service:app
+    envVars:
+      - key: PYTHONPATH
+        value: /app
+    disk: # Optional: Add persistent disk storage if needed
+      name: model-storage
+      mountPath: /app/models
+      sizeGB: 1
